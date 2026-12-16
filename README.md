@@ -20,6 +20,11 @@ After placing: drag to turn the set, pinch to resize, and use the Size button to
 ## Sets (v1.2)
 Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
+## v1.3.3
+- Sounds remade in FlashBoards: logo sting (ElevenLabs Sound Effects v2), title jingle (ElevenLabs Music). ITSY's hello uses a MiniMax clone of his voice, built from his lines in the episode masters with the music stripped out (Demucs).
+- The intro now unlocks audio on click, since iOS ignores pointerdown for that.
+- Cover: ITSY drops down in front of the page, says hello, then climbs back up and waits above the title. The cover now fits on one screen.
+
 ## v1.3.2
 - The ident now waits for a first tap ("Tap to start") so phones allow sound: synth sting timed to the animation (`audio/bcvr-ident.m4a`, made in code). Smoother motion, no overshoot.
 - Cover: ITSY lowers in on his thread over a quiet jingle (`audio/title-jingle.m4a`) and says hello in a voice cloned from his lines in the episode masters (`audio/itsy-hello.m4a`); he bobs with his voice and the speech bubble pops as he speaks.

@@ -187,10 +187,15 @@ a{color:var(--coral-d);font-weight:800}
 @keyframes bsPing{0%{box-shadow:0 0 0 0 rgba(245,138,11,.6)}100%{box-shadow:0 0 0 18px rgba(245,138,11,0)}}
 @media (prefers-reduced-motion:reduce){#bcvrSplash *{animation-duration:.01s!important;animation-delay:0s!important}}
 
-/* cover entrance after the ident: ITSY lowers in on the thread, bubble pops when he speaks */
-#welcome.pre .hero-itsy,#welcome.pre .thread{opacity:0}
-#welcome.enter .hero{animation:itsyDrop 1.3s cubic-bezier(.3,.9,.35,1) both}
-#welcome.pre .bubble,#welcome.enter .bubble{animation:none;opacity:0;transform:scale(0)}
-#welcome .bubble.say{animation:pop .5s cubic-bezier(.3,1.4,.5,1) both}
-@keyframes itsyDrop{from{transform:translateY(-70vh)}to{transform:none}}
+/* cover entrance: ITSY lowers in front of the page on his thread, says hello, then climbs back up and
+   rests peeking above the title, so the cover fits one screen without scrolling */
+#welcome .hero{position:fixed;left:50%;top:0;z-index:20;margin:0;width:min(48vw,210px);pointer-events:none;
+  transform:translate(-50%,calc(var(--sat) + 6%)) scale(.45);transform-origin:50% 0;
+  transition:transform 1.25s cubic-bezier(.45,0,.25,1)}
+#welcome .hero .thread{top:-100vh;height:calc(100vh + 12px)}
+#welcome.pre .hero{transform:translate(-50%,-110%) scale(1);transition:none}
+#welcome.down .hero{transform:translate(-50%,33vh) scale(1);transition:transform 1.4s cubic-bezier(.2,.75,.3,1)}
+#welcome .bubble{opacity:0;transform:scale(0);animation:none;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1)}
+#welcome .bubble.say{opacity:1;transform:scale(1)}
+#welcome .cover{padding-top:calc(var(--sat) + min(13vh,110px))}
 .hero-itsy.talk{scale:var(--talk,1)}
