@@ -22,7 +22,7 @@ const EPISODES = [
   { n: 5, title: 'Cyberbullying', text: 'An augmented reality animation to show children how cyber bullying is hurtful.' },
   { n: 6, title: 'Basketball',    text: 'An augmented reality animation to show children how intimidating another person is unhelpful and unkind.' },
 ];
-const VERSION = '1.3.3';
+const VERSION = '1.3.4';
 const SIZES = { table: { label: 'Table', diameter: 1.0 }, floor: { label: 'Floor', diameter: 2.6 }, life: { label: 'Life size' } };
 // characters that should stay hidden until a given time (seconds) in an episode
 const HIDE_UNTIL = { 3: { 'Boy D': 17.0 } };
