@@ -14,7 +14,7 @@ const EPISODES = [
   { n: 5, title: 'Cyberbullying', text: 'An augmented reality animation to show children how cyber bullying is hurtful.' },
   { n: 6, title: 'Basketball',    text: 'An augmented reality animation to show children how intimidating another person is unhelpful and unkind.' },
 ];
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const FOOTPRINT = 0.6;          // metres across the widest side of the set, tabletop size
 const CHIME_LEAD = 1.4;         // seconds of wind chimes before the episode audio starts
 const $ = (id) => document.getElementById(id);
@@ -196,16 +196,21 @@ async function detect() {
   }
   const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  S.prefMode = params.get('mode') || (S.xrSupported ? 'xr' : (camOK && mobile ? 'cam' : 'view'));
-  $('modeNote').textContent = S.prefMode === 'xr' ? 'AR ready: surface tracking' : S.prefMode === 'cam' ? 'AR ready: camera mode' : 'Desktop: 3D viewer mode';
+  S.prefMode = params.get('mode') || (S.xrSupported ? 'xr' : (camOK && mobile ? 'slam' : 'view'));
+  if (S.prefMode === 'slam') loadXR8().catch(() => {}); // start fetching the tracking engine early
+  $('modeNote').textContent = S.prefMode === 'xr' ? 'AR ready: surface tracking' : S.prefMode === 'slam' ? 'AR ready: world tracking' : S.prefMode === 'cam' ? 'AR ready: camera mode' : 'Desktop: 3D viewer mode';
   if (S.prefMode === 'view') $('howtoText1').textContent = 'Your episode will play in 3D. Drag to look around, pinch or scroll to zoom.';
-  else if (S.prefMode === 'cam') $('howtoText1').textContent = 'Point your phone at a table or the floor. Then, tap your screen to place ITSY and start the episode.';
+  else if (S.prefMode === 'cam' || S.prefMode === 'slam') $('howtoText1').textContent = 'Point your phone at a table or the floor. Then, tap your screen to place ITSY and start the episode.';
 }
 async function askMotionPermission() {
   const DOE = window.DeviceOrientationEvent;
-  if (S.prefMode === 'cam' && DOE && typeof DOE.requestPermission === 'function') {
-    try { S.motionOK = (await DOE.requestPermission()) === 'granted'; } catch (e) { S.motionOK = false; }
-  } else S.motionOK = true;
+  const DME = window.DeviceMotionEvent;
+  S.motionOK = true;
+  if ((S.prefMode === 'cam' || S.prefMode === 'slam')) {
+    // iOS asks once per site; both requests must sit inside the START tap
+    try { if (DME && typeof DME.requestPermission === 'function') S.motionOK = (await DME.requestPermission()) === 'granted'; } catch (e) { S.motionOK = false; }
+    try { if (DOE && typeof DOE.requestPermission === 'function') S.motionOK = (await DOE.requestPermission()) === 'granted' && S.motionOK; } catch (e) { S.motionOK = false; }
+  }
 }
 
 // ---------- episode loading ----------
@@ -294,6 +299,7 @@ async function startAR() {
   const want = S.prefMode;
   let ok = false;
   if (want === 'xr') ok = await startXR();
+  if (!ok && want === 'slam') ok = await startSlam();
   if (!ok && want !== 'view') ok = await startCam();
   if (!ok) startViewer();
   loadEpisode(S.ep).then(() => { if (S.mode === 'view') { place(); } else beginPlacing(); });
@@ -307,7 +313,7 @@ function backToEpisodes() {
 }
 function endMode() {
   $('hud').classList.remove('catch');
-  stopCam(); if (S.controls) { S.controls.dispose(); S.controls = null; }
+  stopSlam(); stopCam(); if (S.controls) { S.controls.dispose(); S.controls = null; }
   S.mode = null; document.body.style.background = '';
   renderer.setClearColor(0x000000, 0);
   musicOn();
@@ -354,6 +360,86 @@ async function startXR() {
     console.warn('WebXR AR unavailable', e); toast('Surface tracking could not start (' + (e && e.name || 'error') + '), trying camera mode.', 5000);
     return false;
   }
+}
+
+// ---------- world tracking on iPhone: 8th Wall Engine (SLAM), self-hosted in vendor/8thwall ----------
+// The tracker draws the camera feed on #xrcam and gives us the phone's pose every frame;
+// we render ITSY on the transparent #gl canvas above it, in the same frame.
+const SLAM_HEIGHT = 0.55; // the surface you start pointing at is y = 0; the phone starts this far above it (scene units = metres-ish)
+let xr8Promise = null;
+function loadXR8() {
+  if (xr8Promise) return xr8Promise;
+  xr8Promise = new Promise((resolve, reject) => {
+    if (window.XR8) return resolve(window.XR8);
+    window.addEventListener('xrloaded', () => resolve(window.XR8), { once: true });
+    const s = document.createElement('script');
+    s.src = 'vendor/8thwall/xr.js'; s.async = true; s.setAttribute('data-preload-chunks', 'slam');
+    s.onerror = () => reject(new Error('engine download failed'));
+    document.head.appendChild(s);
+    setTimeout(() => reject(new Error('engine load timed out')), 45000);
+  }).then(async X => { if (X.loadChunk) await X.loadChunk('slam'); return X; });
+  xr8Promise.catch(() => { xr8Promise = null; });
+  return xr8Promise;
+}
+function sizeXrCanvas() {
+  const c = $('xrcam'), dpr = Math.min(devicePixelRatio, 2);
+  c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr);
+}
+async function startSlam() {
+  let XR8;
+  $('loading').classList.remove('hidden'); $('loadText').textContent = 'Starting world tracking…'; $('loadBar').style.width = '100%';
+  try { XR8 = await loadXR8(); } catch (e) { console.warn(e); $('loading').classList.add('hidden'); toast('World tracking could not load (' + e.message + '), using camera mode.', 5000); return false; }
+  const c = $('xrcam'); sizeXrCanvas(); c.classList.add('on');
+  renderer.setAnimationLoop(null);
+  S.mode = 'slam'; $('hud').classList.add('catch');
+  camera.position.set(0, SLAM_HEIGHT, 0); camera.quaternion.identity();
+  return new Promise(resolve => {
+    let settled = false;
+    const done = ok => { if (settled) return; settled = true; $('loading').classList.add('hidden'); resolve(ok); };
+    XR8.XrController.configure({ scale: 'responsive', disableWorldTracking: false });
+    XR8.addCameraPipelineModules([
+      XR8.GlTextureRenderer.pipelineModule(),
+      XR8.XrController.pipelineModule(),
+      {
+        name: 'itsy',
+        onStart: () => { XR8.XrController.updateCameraProjectionMatrix({ origin: { x: 0, y: SLAM_HEIGHT, z: 0 }, facing: { w: 1, x: 0, y: 0, z: 0 } }); },
+        onCameraStatusChange: ({ status, reason }) => {
+          if (status === 'hasVideo') done(true);
+          if (status === 'failed') { toast('Camera or motion access was blocked' + (reason ? ' (' + reason + ')' : '') + '. Check Settings > Safari > Camera / Motion & Orientation.', 7000); failSlam(); done(false); }
+        },
+        onException: e => { console.warn('XR8 exception', e); if (!settled) { failSlam(); done(false); } },
+        onUpdate: ({ processCpuResult }) => {
+          const r = processCpuResult && processCpuResult.reality; if (!r) return;
+          if (r.position) camera.position.set(r.position.x, r.position.y, r.position.z);
+          if (r.rotation) camera.quaternion.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w);
+          if (r.intrinsics) { camera.projectionMatrix.fromArray(r.intrinsics); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
+          S.tracking = r.trackingStatus;
+        },
+        onRender: () => loop(performance.now(), null),
+      },
+    ]);
+    try { XR8.run({ canvas: c, allowedDevices: XR8.XrConfig.device().ANY }); }
+    catch (e) { console.warn(e); failSlam(); done(false); }
+    setTimeout(() => { if (!settled) { toast('World tracking is taking too long, using camera mode.'); failSlam(); done(false); } }, 20000);
+  });
+}
+function failSlam() { stopSlam(); S.mode = null; }
+function stopSlam() {
+  if (!$('xrcam').classList.contains('on')) return;
+  try { window.XR8.stop(); window.XR8.clearCameraPipelineModules(); } catch (e) {}
+  $('xrcam').classList.remove('on');
+  camera.fov = 60; camera.aspect = innerWidth / innerHeight; camera.position.set(0, 0, 0); camera.quaternion.identity(); camera.updateProjectionMatrix();
+  renderer.setAnimationLoop(loop);
+}
+const _rc = new THREE.Raycaster(), _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _centre = new THREE.Vector2(0, 0), _gp = new THREE.Vector3();
+function slamReticle() {
+  camera.updateMatrixWorld();
+  _rc.setFromCamera(_centre, camera);
+  const hit = _rc.ray.intersectPlane(_ground, _gp);
+  if (hit && _gp.distanceTo(camera.position) < 6) {
+    reticle.matrix.makeTranslation(_gp.x, 0, _gp.z); reticle.visible = true;
+    $('promptText').textContent = 'Tap to Place AR';
+  } else { reticle.visible = false; $('promptText').textContent = 'Point at the table or floor'; }
 }
 
 // ---------- camera mode (iPhone Safari and anything without WebXR AR) ----------
@@ -433,7 +519,7 @@ const up = e => {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
   if (tapStart && ptrs.size === 0) {
     const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y), dt = performance.now() - tapStart.t;
-    if (moved < 20 && dt < 700 && S.placing && S.mode === 'cam' && reticle.visible) place();
+    if (moved < 20 && dt < 700 && S.placing && (S.mode === 'cam' || S.mode === 'slam') && reticle.visible) place();
     tapStart = null;
   }
 };
@@ -453,6 +539,7 @@ function loop(t, frame) {
     } else reticle.visible = false;
   }
   if (S.mode === 'cam') { camPoseFromOrientation(); if (S.placing) camReticle(); }
+  if (S.mode === 'slam' && S.placing) slamReticle();
   if (S.mode === 'view' && S.controls) S.controls.update();
 
   if (S.mixer) {
@@ -468,6 +555,7 @@ renderer.setAnimationLoop(loop);
 
 addEventListener('resize', () => {
   if (renderer.xr.isPresenting) return;
+  if (S.mode === 'slam') { renderer.setSize(innerWidth, innerHeight); sizeXrCanvas(); return; } // projection comes from the tracker
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
 });
 document.addEventListener('visibilitychange', () => {

@@ -11,6 +11,9 @@ a{color:#fff}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;background:#000}
 #cam.on{display:block}
+#xrcam{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:none;background:#000}
+#xrcam.on{display:block}
+.screen p.credits{font-size:10.5px;line-height:1.35;opacity:.7;max-width:340px;margin-top:auto;font-weight:600}
 #ui{position:fixed;inset:0;z-index:5;pointer-events:none}
 #ui > *{pointer-events:auto}
 #ui > #hud{pointer-events:none}

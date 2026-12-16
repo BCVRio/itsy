@@ -9,10 +9,11 @@ Static files only, no build step, no keys. three.js r170 is bundled in `vendor/`
 
 Three modes, picked automatically when the user taps START:
 1. **WebXR surface tracking** (Android Chrome): `immersive-ar` with hit-test. A ring shows on the detected surface, tap to place. The HUD and menu stay on screen through `dom-overlay`.
-2. **Camera mode** (iPhone Safari, which has no WebXR): rear camera behind the 3D view, view driven by the gyro. The scene sits on an assumed surface about 75 cm below the phone.
+2. **World tracking** (iPhone Safari, which has no WebXR): 8th Wall Engine binary (SLAM), self-hosted in `vendor/8thwall/`, unmodified, under the Niantic Spatial XR Engine License (credit line on the welcome screen). The surface you point at when tracking starts becomes the floor; tap to place.
+2b. **Camera mode** (fallback if the tracker can't start): rear camera plus gyro, no surface lock.
 3. **3D viewer** (desktop, or no camera): orbit, pinch or scroll to zoom.
 
-Force a mode for testing with `?mode=xr`, `?mode=cam` or `?mode=view`. `?ep=3&mode=view` jumps straight into episode 3.
+Force a mode for testing with `?mode=xr`, `?mode=slam`, `?mode=cam` or `?mode=view`. `?ep=3&mode=view` jumps straight into episode 3.
 
 After placing: drag to turn the set, pinch to resize. The spider-web button opens the menu (Choose Episode, Restart Episode, Move the scene, Show Instructions, Learn More). Opening the menu pauses the episode.
 

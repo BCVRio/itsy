@@ -12,11 +12,12 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1.0.1">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
+<canvas id="xrcam"></canvas>
 <canvas id="gl"></canvas>
 
 <!-- Everything the user touches lives in #ui so WebXR's dom-overlay can show it inside the AR session -->
@@ -30,6 +31,7 @@
     <p class="small">Find out more at:<br><a href="https://www.bekindmovement.co.uk" target="_blank" rel="noopener">www.bekindmovement.co.uk</a></p>
     <button class="btn" id="startBtn">START</button>
     <p class="mode-note" id="modeNote"></p>
+    <p class="credits">World tracking on iPhone: 8th Wall Engine &copy; 2026 Niantic Spatial, Inc., used under the <a href="vendor/8thwall/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>, provided as is without warranty. Not affiliated with or endorsed by Niantic Spatial.</p>
   </section>
 
   <!-- Episode list -->
@@ -80,6 +82,6 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script type="module" src="app.js?v=1.0.1"></script>
+<script type="module" src="app.js?v=1.1.0"></script>
 </body>
 </html>
