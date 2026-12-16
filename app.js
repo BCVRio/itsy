@@ -14,7 +14,7 @@ const EPISODES = [
   { n: 5, title: 'Cyberbullying', text: 'An augmented reality animation to show children how cyber bullying is hurtful.' },
   { n: 6, title: 'Basketball',    text: 'An augmented reality animation to show children how intimidating another person is unhelpful and unkind.' },
 ];
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const SIZES = { table: { label: 'Table', diameter: 1.0 }, floor: { label: 'Floor', diameter: 2.6 }, life: { label: 'Life size' } };
 // characters that should stay hidden until a given time (seconds) in an episode
 const HIDE_UNTIL = { 3: { 'Boy D': 17.0 } };
@@ -175,6 +175,7 @@ $('menu').addEventListener('click', ev => {
 });
 $('againBtn').addEventListener('click', () => { click(); playEpisode(); });
 $('nextBtn').addEventListener('click', () => { click(); backToEpisodes(); });
+$('exitAR').addEventListener('click', () => { click(); exitAR(); });
 // stop taps on buttons from also counting as an AR "select" (placement)
 document.querySelectorAll('#ui button, #menu, #endCard, #howto').forEach(el => el.addEventListener('beforexrselect', e => e.preventDefault()));
 
@@ -270,7 +271,7 @@ function loadEpisode(ep) {
       resolve(gltf);
     }, xhr => {
       if (xhr.total) $('loadBar').style.width = (100 * xhr.loaded / xhr.total).toFixed(0) + '%';
-    }, err => { $('loading').classList.add('hidden'); toast('Sorry, that episode could not load. Check your connection and try again.'); reject(err); });
+    }, err => { console.warn(err); $('loading').classList.add('hidden'); toast('Sorry, that episode could not load. Check your connection and try again.'); reject(err); });
   });
 }
 
@@ -293,6 +294,13 @@ function cycleSize() {
   if (S.size === 'life') toast('Life size: step back and look around. Best on the floor in a clear space.', 4000);
 }
 
+async function loadWithRetry(ep) {
+  for (let i = 0; i < 3; i++) {
+    try { return await loadEpisode(ep); }
+    catch (e) { if (i === 2) throw e; $('loadText').textContent = 'Retrying…'; await new Promise(r => setTimeout(r, 1200)); }
+  }
+}
+
 // ---------- flow ----------
 function chooseEpisode(ep) {
   S.ep = ep;
@@ -301,7 +309,8 @@ function chooseEpisode(ep) {
     stopEpisodeAudio(); $('endCard').classList.add('hidden');
     show('hud');
     const wasPlaced = S.placed;
-    loadEpisode(ep).then(() => { if (wasPlaced) { stage.visible = true; playEpisode(); } else beginPlacing(); });
+    $('exitAR').classList.add('hidden');
+    loadWithRetry(ep).then(() => { if (wasPlaced) { stage.visible = true; playEpisode(); } else beginPlacing(); });
     return;
   }
   show('howto');
@@ -315,13 +324,19 @@ async function startAR() {
   if (!ok && want === 'slam') ok = await startSlam();
   if (!ok && want !== 'view') ok = await startCam();
   if (!ok) startViewer();
-  loadEpisode(S.ep).then(() => { if (S.mode === 'view') { place(); } else beginPlacing(); });
+  loadWithRetry(S.ep).then(() => { if (S.mode === 'view') { place(); } else beginPlacing(); });
 }
 function backToEpisodes() {
   stopEpisodeAudio(); stage.visible = false; S.placed = false; S.placing = false; reticle.visible = false;
   $('endCard').classList.add('hidden'); $('prompt').classList.add('hidden');
   show('episodes');
-  // leave AR completely so the list is readable and the menu music can play
+  // keep the AR camera and tracking running underneath: restarting the tracker is slow and was the
+  // main source of episodes failing to load. "Exit AR" on the list ends it properly.
+  $('exitAR').classList.toggle('hidden', !S.mode || S.mode === 'view');
+  if (S.mode === 'view') endMode();
+}
+function exitAR() {
+  $('exitAR').classList.add('hidden');
   if (S.xrSession) S.xrSession.end(); else endMode();
 }
 function endMode() {
@@ -405,7 +420,7 @@ async function startSlam() {
   try { XR8 = await loadXR8(); } catch (e) { console.warn(e); $('loading').classList.add('hidden'); toast('World tracking could not load (' + e.message + '), using camera mode.', 5000); return false; }
   const c = $('xrcam'); sizeXrCanvas(); c.classList.add('on');
   renderer.setAnimationLoop(null);
-  S.mode = 'slam'; $('hud').classList.add('catch');
+  S.mode = 'slam'; $('hud').classList.add('catch'); S.slamT0 = performance.now(); S.tracking = null;
   camera.position.set(0, SLAM_HEIGHT, 0); camera.quaternion.identity();
   return new Promise(resolve => {
     let settled = false;
@@ -448,6 +463,7 @@ function stopSlam() {
 const _rc = new THREE.Raycaster(), _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _centre = new THREE.Vector2(0, 0), _gp = new THREE.Vector3();
 let _hitN = 0;
 function slamReticle() {
+  if (S.tracking !== 'NORMAL' && performance.now() - (S.slamT0 || 0) < 12000) { reticle.visible = false; $('promptText').textContent = 'Move your phone slowly side to side…'; return; }
   if (window.XR8 && (_hitN++ % 3 === 0)) {
     try {
       const hits = window.XR8.XrController.hitTest(0.5, 0.5, ['ESTIMATED_SURFACE', 'DETECTED_SURFACE', 'FEATURE_POINT']);
@@ -546,6 +562,11 @@ const up = e => {
   }
 };
 hud.addEventListener('pointerup', up); hud.addEventListener('pointercancel', up);
+
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+hud.addEventListener('touchmove', e => { if (hud.classList.contains('catch')) e.preventDefault(); }, { passive: false });
+let _lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const n = Date.now(); if (n - _lastTouchEnd < 320 && hud.classList.contains('catch')) e.preventDefault(); _lastTouchEnd = n; }, { passive: false });
 
 // ---------- main loop ----------
 function loop(t, frame) {
