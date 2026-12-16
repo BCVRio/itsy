@@ -20,6 +20,13 @@ After placing: drag to turn the set, pinch to resize, and use the Size button to
 ## Sets (v1.2)
 Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
+## v1.3
+- Storybook redesign of the cover, contents, how-to, menu and end card (Fredoka + Nunito, paper cards, dangling ITSY).
+- Background life: extra kids borrowed from the other episodes walk loops round each set (walk cycle from Boy C, Ep4, root motion stripped); dog walker and dog, pigeons pecking at the bus stop, a cat on the bed, school bags, bikes, a post box, hurdles, lunch trays.
+- Sound: a quiet looping ambience per episode (20% under the original mix) plus positional HRTF spot effects (dog, cat, pigeons, birds, car, ball, laughter, footsteps) played from `SFX_<sound>_<seconds>` anchor nodes in each model. Effects generated with Higgsfield (Mirelo SFX), levelled and looped in `audio/sfx/`.
+- Tap ITSY at any time for a hop, a sparkle and a kindness tip from the episode's lesson.
+- Models are compressed with `opt.sh` (meshopt + WebP, flatten and prune off, then a prune that keeps leaf nodes so the SFX anchors survive).
+
 ## Sync
 Animation is driven by the Web Audio clock, so picture stays locked to the final mix. Wind chimes play for 1.4 s, then the episode master starts at frame 0. On episodes 4 and 5 the audio runs 1 to 1.5 s past the last animation frame; the final pose holds until the audio ends.
 
