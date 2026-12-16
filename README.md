@@ -20,6 +20,10 @@ After placing: drag to turn the set, pinch to resize, and use the Size button to
 ## Sets (v1.2)
 Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
+## v1.3.2
+- The ident now waits for a first tap ("Tap to start") so phones allow sound: synth sting timed to the animation (`audio/bcvr-ident.m4a`, made in code). Smoother motion, no overshoot.
+- Cover: ITSY lowers in on his thread over a quiet jingle (`audio/title-jingle.m4a`) and says hello in a voice cloned from his lines in the episode masters (`audio/itsy-hello.m4a`); he bobs with his voice and the speech bubble pops as he speaks.
+
 ## v1.3.1
 - BCVR Immersive Apps ident (CSS animation over the logo, about 3.6 s, tap to skip) before the cover.
 
