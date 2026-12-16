@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/bcvr-logo.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1.3.5">
+<link rel="stylesheet" href="style.css?v=1.3.6">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
-<!-- BCVR Immersive Apps ident: plays on load (tap to skip). Phones block sound until the first tap,
+<!-- BCVR Immersive Apps ident: "Tap to start" in the middle starts it with sound (tap again to skip). Phones block sound until the first tap,
      so on a phone the ident runs silent and ITSY's hello waits for a tap (tap ITSY any time to hear him). -->
 <div id="bcvrSplash" role="img" aria-label="BCVR Immersive Apps">
   <div class="bs-glow"></div>
@@ -27,6 +27,7 @@
     <div class="bs-imm">IMMERSIVE</div>
     <div class="bs-apps"><span>APPS</span></div>
   </div>
+  <button class="bs-tap" type="button" aria-label="Tap to start"><span class="bs-play-ring"><span class="bs-play-tri"></span></span>Tap to start<small>Sound on</small></button>
 </div>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
@@ -74,11 +75,14 @@ document.addEventListener('DOMContentLoaded',function(){
   w.addEventListener('click',function(e){ if(spoken||e.target.closest('button,a,.hero')) return; setTimeout(function(){ if(live()&&!spoken) hello(true); },30); });
 
   function finish(){ if(done) return; done=true; s.classList.add('bs-out'); hello(true); setTimeout(function(){ s.remove(); },700); }
-  s.addEventListener('click',finish);
+  var started=false;
   function go(){ s.classList.add('bs-play'); play('ident',0.9); setTimeout(finish,3700); }
-  // start as soon as the logo image is in (or after a short wait), with or without sound
-  var logo=new Image(); logo.onload=logo.onerror=function(){ decode('ident').then(go,go); }; logo.src='img/bcvr-logo.webp';
-  setTimeout(function(){ if(!s.classList.contains('bs-play')) go(); },1500);
+  // the first tap starts the ident with sound (phones need that tap); a second tap skips it
+  s.addEventListener('click',function(){
+    if(!started){ started=true; unlock(); var t=Date.now();
+      decode('ident').then(function(){ setTimeout(go,Math.max(0,120-(Date.now()-t))); },go); }
+    else finish();
+  });
 });
 </script>
 <video id="cam" playsinline muted autoplay></video>
@@ -181,6 +185,6 @@ document.addEventListener('DOMContentLoaded',function(){
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script type="module" src="app.js?v=1.3.5"></script>
+<script type="module" src="app.js?v=1.3.6"></script>
 </body>
 </html>

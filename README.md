@@ -20,6 +20,9 @@ After placing: drag to turn the set, pinch to resize, and use the Size button to
 ## Sets (v1.2)
 Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
+## v1.3.6
+- "Tap to start" is back as a play button in the middle of the logo screen. That tap starts the ident with sound, which also lets ITSY speak on the cover; a second tap skips the ident.
+
 ## v1.3.5
 - The ident plays by itself on load, with no tap prompt; tap to skip it. Phones block sound until the first tap, so on a phone the ident and ITSY's first drop-in are silent. The first tap anywhere on the cover, or on ITSY, makes him come down and say hello with sound. Tap ITSY at any time to hear him again.
 - The cover fills the screen, with the credits at the bottom.

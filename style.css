@@ -175,17 +175,21 @@ a{color:var(--coral-d);font-weight:800}
 .bs-apps span{display:inline-block;padding:.45em 1.3em;border-radius:999px;font:700 clamp(16px,4.4vw,26px)/1 'Fredoka',system-ui,sans-serif;
   letter-spacing:.35em;margin-right:-.35em;color:#1B0B2E;background:linear-gradient(90deg,#c13ee6,#ff4f8a,#F58A0B);
   box-shadow:0 6px 24px rgba(245,138,11,.35)}
-.bs-tap{position:absolute;bottom:max(9vh,40px);left:0;right:0;text-align:center;color:#fff;font:700 18px/1.2 'Fredoka',system-ui,sans-serif;
-  letter-spacing:.08em;transition:opacity .4s ease;display:flex;flex-direction:column;align-items:center;gap:8px}
-.bs-tap small{font:600 12px 'Nunito',system-ui,sans-serif;opacity:.6;letter-spacing:.12em;text-transform:uppercase}
-.bs-dot{width:14px;height:14px;border-radius:50%;background:#F58A0B;box-shadow:0 0 0 0 rgba(245,138,11,.6);animation:bsPing 1.6s ease-out infinite;animation-play-state:running!important}
-#bcvrSplash.bs-play .bs-tap{opacity:0}
+.bs-tap{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:3;background:none;border:0;color:#fff;cursor:pointer;
+  font:700 20px/1.2 'Fredoka',system-ui,sans-serif;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;gap:12px;
+  transition:opacity .35s ease,transform .35s ease;-webkit-tap-highlight-color:transparent}
+.bs-tap small{font:700 11px 'Nunito',system-ui,sans-serif;opacity:.6;letter-spacing:.16em;text-transform:uppercase;margin-top:-4px}
+.bs-play-ring{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#c13ee6,#ff4f8a 55%,#F58A0B);box-shadow:0 10px 30px rgba(245,138,11,.35);animation:bsPing 1.8s ease-out infinite;animation-play-state:running!important}
+.bs-play-tri{width:0;height:0;margin-left:6px;border-style:solid;border-width:15px 0 15px 24px;border-color:transparent transparent transparent #fff}
+#bcvrSplash.bs-play .bs-tap{opacity:0;transform:scale(.9);pointer-events:none}
+#bcvrSplash:not(.bs-play) .bs-stack,#bcvrSplash:not(.bs-play) .bs-rings{visibility:hidden}
 @keyframes bsGlow{0%{opacity:0;transform:scale(.6)}45%{opacity:.5}100%{opacity:.35;transform:scale(1)}}
 @keyframes bsRing{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(4)}}
 @keyframes bsLogo{to{opacity:1;transform:scale(1);filter:blur(0)}}
 @keyframes bsShine{to{transform:translateX(120%)}}
 @keyframes bsFade{to{opacity:.95;filter:blur(0)}}
-@keyframes bsPing{0%{box-shadow:0 0 0 0 rgba(245,138,11,.6)}100%{box-shadow:0 0 0 18px rgba(245,138,11,0)}}
+@keyframes bsPing{0%{box-shadow:0 0 0 0 rgba(245,138,11,.55),0 10px 30px rgba(245,138,11,.35)}100%{box-shadow:0 0 0 22px rgba(245,138,11,0),0 10px 30px rgba(245,138,11,.35)}}
 @media (prefers-reduced-motion:reduce){#bcvrSplash *{animation-duration:.01s!important;animation-delay:0s!important}}
 
 /* cover entrance: ITSY lowers in front of the page on his thread, says hello, then climbs back up and
