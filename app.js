@@ -14,7 +14,7 @@ const EPISODES = [
   { n: 5, title: 'Cyberbullying', text: 'An augmented reality animation to show children how cyber bullying is hurtful.' },
   { n: 6, title: 'Basketball',    text: 'An augmented reality animation to show children how intimidating another person is unhelpful and unkind.' },
 ];
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const FOOTPRINT = 0.6;          // metres across the widest side of the set, tabletop size
 const CHIME_LEAD = 1.4;         // seconds of wind chimes before the episode audio starts
 const $ = (id) => document.getElementById(id);
@@ -306,6 +306,7 @@ function backToEpisodes() {
   if (S.xrSession) S.xrSession.end(); else endMode();
 }
 function endMode() {
+  $('hud').classList.remove('catch');
   stopCam(); if (S.controls) { S.controls.dispose(); S.controls = null; }
   S.mode = null; document.body.style.background = '';
   renderer.setClearColor(0x000000, 0);
@@ -338,7 +339,7 @@ async function startXR() {
     const session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay', 'local-floor'], domOverlay: { root: $('ui') },
     });
-    S.xrSession = session; S.mode = 'xr';
+    S.xrSession = session; S.mode = 'xr'; $('hud').classList.add('catch');
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
     const viewer = await session.requestReferenceSpace('viewer');
@@ -350,7 +351,7 @@ async function startXR() {
     });
     return true;
   } catch (e) {
-    console.warn('WebXR AR unavailable', e);
+    console.warn('WebXR AR unavailable', e); toast('Surface tracking could not start (' + (e && e.name || 'error') + '), trying camera mode.', 5000);
     return false;
   }
 }
@@ -365,13 +366,13 @@ async function startCam() {
     S.camStream = stream;
     const v = $('cam'); v.srcObject = stream; v.classList.add('on'); await v.play();
     window.addEventListener('deviceorientation', onOrient);
-    S.mode = 'cam';
+    S.mode = 'cam'; $('hud').classList.add('catch');
     camera.position.set(0, 0, 0); camera.fov = 62; camera.updateProjectionMatrix();
     setTimeout(() => { if (!orient.have) toast('Motion sensors are off, so the scene will stay in front of you. You can still drag and pinch it.', 5000); }, 1500);
     return true;
   } catch (e) {
     console.warn('camera unavailable', e);
-    toast('Camera not available, showing the 3D viewer instead.');
+    toast('Camera not available (' + (e && e.name || 'error') + '), showing the 3D viewer instead. Check camera permission for this site.', 7000);
     return false;
   }
 }
@@ -432,7 +433,7 @@ const up = e => {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
   if (tapStart && ptrs.size === 0) {
     const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y), dt = performance.now() - tapStart.t;
-    if (moved < 12 && dt < 450 && S.placing && S.mode === 'cam' && reticle.visible) place();
+    if (moved < 20 && dt < 700 && S.placing && S.mode === 'cam' && reticle.visible) place();
     tapStart = null;
   }
 };
