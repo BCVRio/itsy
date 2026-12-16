@@ -190,7 +190,7 @@ a{color:var(--coral-d);font-weight:800}
 
 /* cover entrance: ITSY lowers in front of the page on his thread, says hello, then climbs back up and
    rests peeking above the title, so the cover fits one screen without scrolling */
-#welcome .hero{position:fixed;left:50%;top:0;z-index:20;margin:0;width:min(48vw,210px);pointer-events:none;
+#welcome .hero{position:fixed;left:50%;top:0;z-index:20;margin:0;width:min(48vw,210px);
   transform:translate(-50%,calc(var(--sat) + 6%)) scale(.45);transform-origin:50% 0;
   transition:transform 1.25s cubic-bezier(.45,0,.25,1)}
 #welcome .hero .thread{top:-100vh;height:calc(100vh + 12px)}
@@ -198,5 +198,9 @@ a{color:var(--coral-d);font-weight:800}
 #welcome.down .hero{transform:translate(-50%,33vh) scale(1);transition:transform 1.4s cubic-bezier(.2,.75,.3,1)}
 #welcome .bubble{opacity:0;transform:scale(0);animation:none;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1)}
 #welcome .bubble.say{opacity:1;transform:scale(1)}
-#welcome .cover{padding-top:min(9vh,70px)}
+#welcome .cover{padding-top:min(9vh,70px);flex:1 0 auto}
+#welcome .foot{margin-top:auto;padding-top:14px}
+#welcome .credits{margin-top:6px}
+#welcome .hero{pointer-events:auto;cursor:pointer}
+#welcome.down .hero{pointer-events:none}
 .hero-itsy.talk{scale:var(--talk,1)}

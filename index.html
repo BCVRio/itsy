@@ -13,12 +13,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="img/bcvr-logo.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1.3.4">
+<link rel="stylesheet" href="style.css?v=1.3.5">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
-<!-- BCVR Immersive Apps ident: a tap starts it (phones only allow sound after a tap), tap again to skip -->
-<div id="bcvrSplash" role="button" aria-label="Tap to start">
+<!-- BCVR Immersive Apps ident: plays on load (tap to skip). Phones block sound until the first tap,
+     so on a phone the ident runs silent and ITSY's hello waits for a tap (tap ITSY any time to hear him). -->
+<div id="bcvrSplash" role="img" aria-label="BCVR Immersive Apps">
   <div class="bs-glow"></div>
   <div class="bs-rings"><i></i><i></i><i></i></div>
   <div class="bs-stack">
@@ -26,31 +27,35 @@
     <div class="bs-imm">IMMERSIVE</div>
     <div class="bs-apps"><span>APPS</span></div>
   </div>
-  <div class="bs-tap"><span class="bs-dot"></span>Tap to start<small>Sound on</small></div>
 </div>
 <script>
-// Intro runs before the app module so it can unlock audio on the very first tap and share the AudioContext with app.js
-(function(){
-  var s=document.getElementById('bcvrSplash'),stage=0,ctx=null,bufs={};
+document.addEventListener('DOMContentLoaded',function(){
+  var s=document.getElementById('bcvrSplash'),done=false,ctx=null,bufs={},spoken=false,busy=false;
   var want={ident:'audio/bcvr-ident.m4a',jingle:'audio/title-jingle.m4a',voice:'audio/itsy-hello.m4a'};
   var raw={}; Object.keys(want).forEach(function(k){raw[k]=fetch(want[k]).then(function(r){return r.arrayBuffer();}).catch(function(){return null;});});
+  try{ var AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); window.__itsyAudio=ctx; ctx.resume&&ctx.resume(); }catch(e){ ctx=null; }
+  function live(){ return ctx && ctx.state==='running'; }
   function decode(k){ if(bufs[k]) return bufs[k];
-    bufs[k]=raw[k].then(function(ab){ if(!ab) return null; return new Promise(function(res){ ctx.decodeAudioData(ab.slice(0),res,function(){res(null);}); }); });
+    bufs[k]=raw[k].then(function(ab){ if(!ab||!ctx) return null; return new Promise(function(res){ ctx.decodeAudioData(ab.slice(0),res,function(){res(null);}); }); });
     return bufs[k]; }
-  function play(k,gain,when){ return decode(k).then(function(b){ if(!b) return null;
-    var src=ctx.createBufferSource(),g=ctx.createGain(); g.gain.value=gain; src.buffer=b; src.connect(g).connect(ctx.destination); src.start(when||0); return {src:src,gain:g}; }); }
-  window.__itsyIntro={ play:play, ctx:function(){return ctx;} };
-  function finish(){ if(stage===2) return; stage=2; s.classList.add('bs-out');
-    cover();
-    setTimeout(function(){ s.remove(); },700); }
-  function cover(){
-    var w=document.getElementById('welcome'),img=w.querySelector('.hero-itsy'),bub=w.querySelector('.bubble');
+  function play(k,gain){ return decode(k).then(function(b){ if(!b||!live()) return null;
+    var src=ctx.createBufferSource(),g=ctx.createGain(); g.gain.value=gain; src.buffer=b; src.connect(g).connect(ctx.destination); src.start(0); return src; }); }
+  // first tap anywhere unlocks sound (iOS needs it inside a click/touchend)
+  function unlock(){ if(!ctx) return; if(ctx.state!=='running') ctx.resume();
+    try{ var o=ctx.createBufferSource(); o.buffer=ctx.createBuffer(1,1,22050); o.connect(ctx.destination); o.start(0); }catch(e){} }
+  document.addEventListener('touchend',unlock,{capture:true,passive:true});
+  document.addEventListener('click',unlock,{capture:true});
+
+  var w=document.getElementById('welcome'),hero=w.querySelector('.hero'),img=w.querySelector('.hero-itsy'),bub=w.querySelector('.bubble');
+  // ITSY drops in front of the page, says hello (with sound when it's allowed), then climbs back up
+  function hello(withJingle){
+    if(busy) return; busy=true;
     w.classList.remove('pre'); void w.offsetWidth; w.classList.add('down');
-    var upDone=false; function up(){ if(upDone) return; upDone=true; bub.classList.remove('say'); w.classList.remove('down'); }
+    var ended=false; function up(){ if(ended) return; ended=true; bub.classList.remove('say'); w.classList.remove('down'); setTimeout(function(){busy=false;},1300); }
     function say(){ bub.classList.add('say'); }
-    if(!ctx){ setTimeout(say,1400); setTimeout(up,4200); return; }
-    if(ctx.state!=='running') ctx.resume();
-    play('jingle',0.3);
+    if(!live()){ setTimeout(say,1400); setTimeout(up,4200); return; }
+    spoken=true;
+    if(withJingle) play('jingle',0.3);
     decode('voice').then(function(b){
       if(!b){ setTimeout(say,1400); setTimeout(up,4200); return; }
       var t=ctx.currentTime+1.35, src=ctx.createBufferSource(), g=ctx.createGain(), an=ctx.createAnalyser();
@@ -63,17 +68,18 @@
         if(ctx.currentTime<end+0.1) requestAnimationFrame(bob); else { img.classList.remove('talk'); img.style.removeProperty('--talk'); } })();
     });
   }
-  s.addEventListener('click',function(){
-    if(stage===0){ stage=1;
-      try{ var AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); window.__itsyAudio=ctx; if(ctx.state==='suspended') ctx.resume();
-        // a silent blip inside the tap is what iOS needs to unlock output
-        var o=ctx.createBufferSource(); o.buffer=ctx.createBuffer(1,1,22050); o.connect(ctx.destination); o.start(0);
-        Object.keys(want).forEach(decode);
-        decode('ident').then(function(){ s.classList.add('bs-play'); play('ident',0.9); setTimeout(finish,3700); });
-      }catch(e){ s.classList.add('bs-play'); setTimeout(finish,3700); }
-    } else if(stage===1){ finish(); }
-  });
-})();
+  // tap ITSY (resting at the top) to hear him; the first tap on a phone also unlocks the sound
+  hero.addEventListener('click',function(){ unlock(); setTimeout(function(){ hello(!spoken); },30); });
+  // on a phone the first tap on the cover (not the button) lets ITSY say hello if he hasn't yet
+  w.addEventListener('click',function(e){ if(spoken||e.target.closest('button,a,.hero')) return; setTimeout(function(){ if(live()&&!spoken) hello(true); },30); });
+
+  function finish(){ if(done) return; done=true; s.classList.add('bs-out'); hello(true); setTimeout(function(){ s.remove(); },700); }
+  s.addEventListener('click',finish);
+  function go(){ s.classList.add('bs-play'); play('ident',0.9); setTimeout(finish,3700); }
+  // start as soon as the logo image is in (or after a short wait), with or without sound
+  var logo=new Image(); logo.onload=logo.onerror=function(){ decode('ident').then(go,go); }; logo.src='img/bcvr-logo.webp';
+  setTimeout(function(){ if(!s.classList.contains('bs-play')) go(); },1500);
+});
 </script>
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="xrcam"></canvas>
@@ -175,6 +181,6 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script type="module" src="app.js?v=1.3.4"></script>
+<script type="module" src="app.js?v=1.3.5"></script>
 </body>
 </html>
