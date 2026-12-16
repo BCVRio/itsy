@@ -11,11 +11,27 @@
 <link rel="icon" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="img/bcvr-logo.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1.3.0">
+<link rel="stylesheet" href="style.css?v=1.3.1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
+<!-- BCVR Immersive Apps ident: plays once before the cover, tap to skip -->
+<div id="bcvrSplash" role="img" aria-label="BCVR Immersive Apps">
+  <div class="bs-glow"></div>
+  <div class="bs-rings"><i></i><i></i><i></i></div>
+  <div class="bs-stack">
+    <div class="bs-logo"><img src="img/bcvr-logo.webp" alt=""><span class="bs-shine"></span></div>
+    <div class="bs-imm">IMMERSIVE</div>
+    <div class="bs-apps"><span>APPS</span></div>
+  </div>
+</div>
+<script>
+(function(){var s=document.getElementById('bcvrSplash'),done=false;
+function out(){if(done)return;done=true;s.classList.add('bs-out');setTimeout(function(){s.remove();},700);}
+setTimeout(out,3600);s.addEventListener('pointerdown',out);})();
+</script>
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="xrcam"></canvas>
 <canvas id="gl"></canvas>
@@ -116,6 +132,6 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script type="module" src="app.js?v=1.3.0"></script>
+<script type="module" src="app.js?v=1.3.1"></script>
 </body>
 </html>

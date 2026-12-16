@@ -20,6 +20,9 @@ After placing: drag to turn the set, pinch to resize, and use the Size button to
 ## Sets (v1.2)
 Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
+## v1.3.1
+- BCVR Immersive Apps ident (CSS animation over the logo, about 3.6 s, tap to skip) before the cover.
+
 ## v1.3
 - Storybook redesign of the cover, contents, how-to, menu and end card (Fredoka + Nunito, paper cards, dangling ITSY).
 - Background life: extra kids borrowed from the other episodes walk loops round each set (walk cycle from Boy C, Ep4, root motion stripped); dog walker and dog, pigeons pecking at the bus stop, a cat on the bed, school bags, bikes, a post box, hurdles, lunch trays.
