@@ -1,0 +1,29 @@
+# ITSY WebAR · Be Kind Movement
+
+Open WebAR rebuild of the 2021 ITSY AR app (BCVR Immersive for Be Kind Movement). Six short animated episodes with ITSY, the friendly neighbourhood spider, placed on a real table or floor.
+
+Live: https://itsy.bcvr.io
+
+## How it runs
+Static files only, no build step, no keys. three.js r170 is bundled in `vendor/`.
+
+Three modes, picked automatically when the user taps START:
+1. **WebXR surface tracking** (Android Chrome): `immersive-ar` with hit-test. A ring shows on the detected surface, tap to place. The HUD and menu stay on screen through `dom-overlay`.
+2. **Camera mode** (iPhone Safari, which has no WebXR): rear camera behind the 3D view, view driven by the gyro. The scene sits on an assumed surface about 75 cm below the phone.
+3. **3D viewer** (desktop, or no camera): orbit, pinch or scroll to zoom.
+
+Force a mode for testing with `?mode=xr`, `?mode=cam` or `?mode=view`. `?ep=3&mode=view` jumps straight into episode 3.
+
+After placing: drag to turn the set, pinch to resize. The spider-web button opens the menu (Choose Episode, Restart Episode, Move the scene, Show Instructions, Learn More). Opening the menu pauses the episode.
+
+## Sync
+Animation is driven by the Web Audio clock, so picture stays locked to the final mix. Wind chimes play for 1.4 s, then the episode master starts at frame 0. On episodes 4 and 5 the audio runs 1 to 1.5 s past the last animation frame; the final pose holds until the audio ends.
+
+## Sources
+- `models/epN.glb`: exported from `Blender Animation Projects/Episode N.blend` (30 fps, frames 0 to end, modifiers applied, subdivision capped at level 1), then meshopt compressed with WebP textures via gltf-transform.
+- `audio/epN.m4a`: `Deliverables/190821_Itsy S1_Audio Masters for Govak` (v15_v4), AAC 128 kb/s.
+- `audio/menu-loop, button, menu, chimes`: `EXTRA APP MUSIC & SFX FOR GOVAK`.
+- Textures the Blender files referenced from the animator's machine (spider eyes, caps, shirts, phone screen, sandwich, sticky note, clock, skateboard, tree, court floor, bus stop, the Episode 5 social media cards) were missing, so they were redrawn to match the 2021 renders. If the originals turn up, drop them into the export step and re-export.
+
+## Deploy
+GitHub Pages via `.github/workflows/pages.yml`, custom domain from `CNAME` (itsy.bcvr.io). DNS: a CNAME record `itsy` → `bcvrio.github.io` in Squarespace.

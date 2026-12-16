@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1ea4dc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ITSY · Be Kind Movement</title>
+<meta name="description" content="ITSY, the friendly neighbourhood spider, in augmented reality. Six short Be Kind Movement episodes for children.">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+
+<!-- Everything the user touches lives in #ui so WebXR's dom-overlay can show it inside the AR session -->
+<div id="ui">
+
+  <!-- Welcome -->
+  <section id="welcome" class="screen web-bg">
+    <div class="logo"><img src="img/itsy-logo.png" alt=""><span>ITSY</span></div>
+    <h1>Hey, welcome to ITSY!</h1>
+    <p>A digital educational portal where an animated ITSY, the friendly neighbourhood spider, guides, reassures, provides tips and resources to children on a variety of issues such as body image, racism, anxiety, social pressures, etc.</p>
+    <p class="small">Find out more at:<br><a href="https://www.bekindmovement.co.uk" target="_blank" rel="noopener">www.bekindmovement.co.uk</a></p>
+    <button class="btn" id="startBtn">START</button>
+    <p class="mode-note" id="modeNote"></p>
+  </section>
+
+  <!-- Episode list -->
+  <section id="episodes" class="screen web-bg hidden">
+    <p class="lead">Tap any of the episodes below to experience it in AR!</p>
+    <div id="epList" class="ep-list"></div>
+  </section>
+
+  <!-- Instructions -->
+  <section id="howto" class="screen howto hidden">
+    <div class="howto-card">
+      <svg class="phone-ico" viewBox="0 0 120 140" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M60 6 112 34v72L60 134 8 106V34Z" opacity=".55"/><rect x="40" y="22" width="40" height="76" rx="6"/><circle cx="60" cy="88" r="3" fill="#fff"/><path d="M52 50h16v16H52z"/></g></svg>
+      <p id="howtoText1">Find a surface and scan it with your phone. Then, tap your screen to start the episode.</p>
+      <p>Tap the spider web at the bottom of the screen to open the menu anytime.</p>
+      <button class="link-btn" id="howtoGo">Tap to continue</button>
+    </div>
+  </section>
+
+  <!-- In-AR HUD -->
+  <section id="hud" class="hidden">
+    <div id="prompt" class="prompt hidden">
+      <svg viewBox="0 0 120 140" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M60 6 112 34v72L60 134 8 106V34Z" opacity=".7"/><rect x="40" y="22" width="40" height="76" rx="6"/><circle cx="60" cy="88" r="3" fill="#fff"/></g></svg>
+      <span id="promptText">Tap to Place AR</span>
+    </div>
+    <div id="loading" class="loading hidden"><div class="bar"><i id="loadBar"></i></div><span id="loadText">Loading episode…</span></div>
+    <div id="caption" class="caption hidden"></div>
+    <button id="webBtn" class="web-btn" aria-label="Menu"><img src="img/web.svg" alt=""></button>
+    <div id="endCard" class="end-card hidden">
+      <p class="end-title">Be kind!</p>
+      <button class="btn" id="againBtn">Watch again</button>
+      <button class="btn alt" id="nextBtn">Choose another episode</button>
+    </div>
+    <p id="gestureTip" class="gesture-tip hidden">Drag to turn · pinch to resize</p>
+  </section>
+
+  <!-- Spider-web menu -->
+  <section id="menu" class="menu hidden">
+    <div class="menu-items">
+      <button data-act="choose"><img src="img/i-list.svg" alt="">Choose Episode</button>
+      <button data-act="restart"><img src="img/i-restart.svg" alt="">Restart Episode</button>
+      <button data-act="move"><img src="img/i-move.svg" alt="">Move the scene</button>
+      <button data-act="help"><img src="img/i-help.svg" alt="">Show Instructions</button>
+      <button data-act="learn"><img src="img/i-learn.svg" alt="">Learn More</button>
+    </div>
+    <button class="web-btn on" data-act="close" aria-label="Close menu"><img src="img/web.svg" alt=""></button>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
