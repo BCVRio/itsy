@@ -15,7 +15,10 @@ Three modes, picked automatically when the user taps START:
 
 Force a mode for testing with `?mode=xr`, `?mode=slam`, `?mode=cam` or `?mode=view`. `?ep=3&mode=view` jumps straight into episode 3.
 
-After placing: drag to turn the set, pinch to resize. The spider-web button opens the menu (Choose Episode, Restart Episode, Move the scene, Show Instructions, Learn More). Opening the menu pauses the episode.
+After placing: drag to turn the set, pinch to resize, and use the Size button to switch between Table (about 1 m across), Floor (about 2.6 m) and Life size (characters at real child height, about 1.3 m). The spider-web button opens the menu (Choose Episode, Restart Episode, Move the scene, Show Instructions, Learn More). Opening the menu pauses the episode.
+
+## Sets (v1.2)
+Each episode sits on a round diorama base with extra scenery built in Blender at export time (`blender-enhance.py` in the project folder): canteen walls, windows and tables (Ep1), corridor walls and side lockers (Ep2), a full running track edge to edge (Ep3), street, road, buildings, cars and lamps (Ep4), bedroom walls, bed and shelves (Ep5), sports hall wall, bleachers and a second hoop (Ep6). Ambient life: swaying trees and plants, birds and drifting clouds outdoors, curtains and flags moving. Characters use full subdivision; ITSY's cap carries the ITSY logo.
 
 ## Sync
 Animation is driven by the Web Audio clock, so picture stays locked to the final mix. Wind chimes play for 1.4 s, then the episode master starts at frame 0. On episodes 4 and 5 the audio runs 1 to 1.5 s past the last animation frame; the final pose holds until the audio ends.

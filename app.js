@@ -14,8 +14,12 @@ const EPISODES = [
   { n: 5, title: 'Cyberbullying', text: 'An augmented reality animation to show children how cyber bullying is hurtful.' },
   { n: 6, title: 'Basketball',    text: 'An augmented reality animation to show children how intimidating another person is unhelpful and unkind.' },
 ];
-const VERSION = '1.1.0';
-const FOOTPRINT = 0.6;          // metres across the widest side of the set, tabletop size
+const VERSION = '1.2.0';
+const SIZES = { table: { label: 'Table', diameter: 1.0 }, floor: { label: 'Floor', diameter: 2.6 }, life: { label: 'Life size' } };
+// characters that should stay hidden until a given time (seconds) in an episode
+const HIDE_UNTIL = { 3: { 'Boy D': 17.0 } };
+const CHILD_HEIGHT_UNITS = 19;   // a child character in the Blender scenes is ~19 units tall
+const CHILD_HEIGHT_M = 1.3;      // life size: characters at real child height
 const CHIME_LEAD = 1.4;         // seconds of wind chimes before the episode audio starts
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -43,7 +47,7 @@ scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f72, 1.4));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
 
@@ -158,6 +162,7 @@ $('startBtn').addEventListener('click', async () => {
 });
 $('howtoGo').addEventListener('click', () => { click(); startAR(); });
 $('webBtn').addEventListener('click', () => openMenu());
+$('sizeBtn').addEventListener('click', e => { e.stopPropagation(); cycleSize(); });
 $('menu').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const act = b.dataset.act; sfx('menu', 0.7);
@@ -244,40 +249,48 @@ function loadEpisode(ep) {
       // Blender exports one clip per animated object; they all share the episode timeline
       S.clipDur = 0;
       gltf.animations.forEach(clip => { S.mixer.clipAction(clip).play(); S.clipDur = Math.max(S.clipDur, clip.duration); });
-      // fit: frame the action (where the characters go over the episode), hide far-off scenery,
-      // then centre on x/z, sit on y = 0 and scale the widest side to FOOTPRINT
-      const core = new THREE.Box3(), tmp = new THREE.Box3();
-      for (const f of [0.2, 0.4, 0.6, 0.8, 0.999]) { // skip frame 0: some characters wait far off-set
-        S.mixer.setTime(f * S.clipDur); root.updateMatrixWorld(true);
-        root.traverse(o => { if (o.isSkinnedMesh) core.union(tmp.setFromObject(o, true)); });
-      }
+      // fit: centre on the diorama base (or the whole set), sit the floor on y = 0,
+      // and scale by the chosen size mode (table / floor / life size)
       S.mixer.setTime(0); root.updateMatrixWorld(true);
-      const box = new THREE.Box3();
-      if (!core.isEmpty()) {
-        const cc = core.getCenter(new THREE.Vector3()), cs = core.getSize(new THREE.Vector3());
-        const reach = 2.4 * Math.max(cs.x, cs.z, 1e-3) * 0.5;
-        root.traverse(o => {
-          if (!o.isMesh || o.isSkinnedMesh) return; // characters can start off-set; only static scenery is trimmed
-          tmp.setFromObject(o); const mc = tmp.getCenter(new THREE.Vector3());
-          if (Math.hypot(mc.x - cc.x, mc.z - cc.z) > reach) o.visible = false; else box.union(tmp);
-        });
-        box.union(core);
-      } else box.setFromObject(root, true);
+      let base = null; root.traverse(o => { if (!base && o.isMesh && /^SetBase/.test(o.name)) base = o; });
+      const box = base ? new THREE.Box3().setFromObject(base) : new THREE.Box3().setFromObject(root, true);
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      const k = FOOTPRINT / Math.max(size.x, size.z);
-      root.position.set(-c.x, -box.min.y, -c.z);
-      fit.scale.setScalar(k);
+      root.position.set(-c.x, -(base ? box.max.y : box.min.y), -c.z);
+      root.traverse(o => { if (o.isMesh) { o.receiveShadow = !o.isSkinnedMesh; } });
+      S.hide = [];
+      for (const [name, t] of Object.entries(HIDE_UNTIL[ep.n] || {})) {
+        const o = root.getObjectByName(name) || root.getObjectByName(name.replace(/ /g, '_'));
+        if (o) S.hide.push({ o, t });
+      }
+      S.setDiameter = Math.max(size.x, size.z);
+      shadowCatcher.visible = !base; // the diorama base takes its own shadows
       fit.add(root);
-      const r = 0.5 * Math.hypot(size.x, size.z) * k;
-      shadowCatcher.scale.setScalar(r * 1.15);
-      sun.position.set(r * 0.8, r * 3, r * 1.4); sun.target.position.set(0, 0, 0);
-      const sc = sun.shadow.camera; sc.left = sc.bottom = -r * 1.3; sc.right = sc.top = r * 1.3; sc.near = 0.01; sc.far = r * 8; sc.updateProjectionMatrix();
+      applySize();
       S.gltf = gltf;
       resolve(gltf);
     }, xhr => {
       if (xhr.total) $('loadBar').style.width = (100 * xhr.loaded / xhr.total).toFixed(0) + '%';
     }, err => { $('loading').classList.add('hidden'); toast('Sorry, that episode could not load. Check your connection and try again.'); reject(err); });
   });
+}
+
+function applySize() {
+  if (!S.setDiameter) return;
+  const mode = S.mode === 'view' ? 'table' : (S.size || 'floor');
+  const k = mode === 'life' ? CHILD_HEIGHT_M / CHILD_HEIGHT_UNITS : SIZES[mode].diameter / S.setDiameter;
+  fit.scale.setScalar(k);
+  const r = 0.5 * S.setDiameter * k;
+  shadowCatcher.scale.setScalar(r * 1.05);
+  sun.position.set(r * 0.7, r * 2.2, r * 1.2); sun.target.position.set(0, 0, 0);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -r * 1.15; sc.right = sc.top = r * 1.15; sc.near = r * 0.05; sc.far = r * 6; sc.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.004 * r; sun.shadow.bias = -0.0002;
+  $('sizeBtn').textContent = 'Size: ' + SIZES[mode].label;
+}
+function cycleSize() {
+  const order = ['table', 'floor', 'life'];
+  S.size = order[(order.indexOf(S.size || 'floor') + 1) % order.length];
+  stage.scale.setScalar(1); applySize(); click();
+  if (S.size === 'life') toast('Life size: step back and look around. Best on the floor in a clear space.', 4000);
 }
 
 // ---------- flow ----------
@@ -312,6 +325,7 @@ function backToEpisodes() {
   if (S.xrSession) S.xrSession.end(); else endMode();
 }
 function endMode() {
+  $('sizeBtn').classList.remove('hidden');
   $('hud').classList.remove('catch');
   stopSlam(); stopCam(); if (S.controls) { S.controls.dispose(); S.controls = null; }
   S.mode = null; document.body.style.background = '';
@@ -365,7 +379,7 @@ async function startXR() {
 // ---------- world tracking on iPhone: 8th Wall Engine (SLAM), self-hosted in vendor/8thwall ----------
 // The tracker draws the camera feed on #xrcam and gives us the phone's pose every frame;
 // we render ITSY on the transparent #gl canvas above it, in the same frame.
-const SLAM_HEIGHT = 0.55; // the surface you start pointing at is y = 0; the phone starts this far above it (scene units = metres-ish)
+const SLAM_HEIGHT = 1.3; // starting guess only: with absolute scale the tracker measures real metres
 let xr8Promise = null;
 function loadXR8() {
   if (xr8Promise) return xr8Promise;
@@ -396,7 +410,7 @@ async function startSlam() {
   return new Promise(resolve => {
     let settled = false;
     const done = ok => { if (settled) return; settled = true; $('loading').classList.add('hidden'); resolve(ok); };
-    XR8.XrController.configure({ scale: 'responsive', disableWorldTracking: false });
+    XR8.XrController.configure({ scale: 'absolute', disableWorldTracking: false });
     XR8.addCameraPipelineModules([
       XR8.GlTextureRenderer.pipelineModule(),
       XR8.XrController.pipelineModule(),
@@ -432,7 +446,15 @@ function stopSlam() {
   renderer.setAnimationLoop(loop);
 }
 const _rc = new THREE.Raycaster(), _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _centre = new THREE.Vector2(0, 0), _gp = new THREE.Vector3();
+let _hitN = 0;
 function slamReticle() {
+  if (window.XR8 && (_hitN++ % 3 === 0)) {
+    try {
+      const hits = window.XR8.XrController.hitTest(0.5, 0.5, ['ESTIMATED_SURFACE', 'DETECTED_SURFACE', 'FEATURE_POINT']);
+      const h = hits && hits.find(h => h.position);
+      if (h) { reticle.matrix.makeTranslation(h.position.x, h.position.y, h.position.z); reticle.visible = true; $('promptText').textContent = 'Tap to Place AR'; return; }
+    } catch (e) {}
+  } else if (reticle.visible && _hitN % 3) return;
   camera.updateMatrixWorld();
   _rc.setFromCamera(_centre, camera);
   const hit = _rc.ray.intersectPlane(_ground, _gp);
@@ -489,7 +511,7 @@ function camReticle() {
 function startViewer() {
   S.mode = 'view';
   document.body.style.background = 'radial-gradient(120% 90% at 50% 20%, #5cc6ef 0%, #1ea4dc 55%, #1386b8 100%)';
-  camera.position.set(0, 0.38, 0.8); camera.fov = 45; camera.updateProjectionMatrix();
+  camera.position.set(0, 0.62, 1.2); camera.fov = 45; camera.updateProjectionMatrix(); $('sizeBtn').classList.add('hidden');
   S.controls = new OrbitControls(camera, canvas);
   S.controls.target.set(0, 0.12, 0); S.controls.enableDamping = true; S.controls.minDistance = 0.25; S.controls.maxDistance = 3; S.controls.maxPolarAngle = Math.PI * 0.49;
   stage.position.set(0, 0, 0); stage.rotation.set(0, 0, 0); stage.scale.setScalar(1);
@@ -545,6 +567,7 @@ function loop(t, frame) {
   if (S.mixer) {
     const et = S.forceTime != null ? S.forceTime : episodeTime();
     S.mixer.setTime(Math.min(et, Math.max(0, S.clipDur - 1e-3)));
+    if (S.hide) for (const h of S.hide) h.o.visible = et >= h.t;
     if (S.playStart != null && !S.ended && S.epDur && et >= S.epDur) {
       S.ended = true; $('endCard').classList.remove('hidden');
     }
